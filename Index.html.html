@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Duka Manager</title>
+<style>
+  :root{
+    --bg:#F6F5F1;
+    --panel:#FFFFFF;
+    --ink:#1E2422;
+    --ink-soft:#5B655F;
+    --line:#E4E1D8;
+    --teal:#1F4D42;
+    --teal-deep:#153732;
+    --amber:#C88B2A;
+    --amber-soft:#F3E3C6;
+    --red:#B3452F;
+    --red-soft:#F5DDD5;
+    --green:#3E7D5B;
+    --green-soft:#DCEBE1;
+    --radius:10px;
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-size:14px;
+    line-height:1.4;
+  }
+  #app{max-width:1080px;margin:0 auto;padding:14px 14px 60px;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+
+  /* Shop switcher */
+  .shopbar{display:flex;gap:8px;margin-bottom:12px;}
+  .shopbtn{
+    flex:1;padding:12px 14px;border-radius:var(--radius);border:1.5px solid var(--line);
+    background:var(--panel);cursor:pointer;font-size:14px;font-weight:600;color:var(--ink-soft);
+    display:flex;align-items:center;gap:8px;justify-content:center;transition:all .15s;
+  }
+  .shopbtn.active{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .shopbtn:not(.active):hover{border-color:var(--teal);color:var(--teal);}
+
+  /* Header / capital strip */
+  .headline{
+    background:var(--teal);color:#fff;border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;
+  }
+  .headline .shopname{font-size:16px;font-weight:700;margin-right:auto;}
+  .headline .metric{display:flex;flex-direction:column;gap:2px;}
+  .headline .metric .lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;opacity:.75;}
+  .headline .metric .val{font-size:19px;font-weight:700;}
+  .headline .metric.hl .val{color:#F0CE8C;}
+  .sharednotice{
+    background:var(--amber-soft);color:#7A5A17;border:1px solid var(--amber);
+    border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:12.5px;font-weight:600;
+  }
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;border-bottom:1.5px solid var(--line);}
+  .tab{
+    padding:9px 14px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink-soft);
+    border-bottom:2.5px solid transparent;margin-bottom:-1.5px;
+  }
+  .tab.active{color:var(--teal);border-bottom-color:var(--amber);}
+  .tab:hover:not(.active){color:var(--ink);}
+
+  /* Cards / panels */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .panel h2{margin:0 0 12px;font-size:15px;font-weight:700;color:var(--teal-deep);}
+  .grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;}
+  .card .lab{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:4px;}
+  .card .val{font-size:20px;font-weight:700;color:var(--teal-deep);}
+  .card.profit .val{color:var(--green);}
+  .card.expense .val{color:var(--red);}
+  .card.warn{border-color:var(--amber);background:var(--amber-soft);}
+
+  /* Forms */
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:10px 0 4px;}
+  input,select{
+    width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;
+    font-size:14px;background:#fff;color:var(--ink);
+  }
+  input:focus,select:focus{outline:none;border-color:var(--teal);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;}
+  button.primary{
+    margin-top:16px;width:100%;padding:11px;border:none;border-radius:8px;
+    background:var(--teal);color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;
+  }
+  button.primary:hover{background:var(--teal-deep);}
+  button.secondary{
+    padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;
+    color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  button.secondary:hover{border-color:var(--teal);color:var(--teal);}
+  button.danger{border-color:var(--red);color:var(--red);}
+  button.danger:hover{background:var(--red-soft);}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--teal-deep);color:#fff;padding:10px 18px;border-radius:8px;font-size:13.5px;font-weight:600;
+    box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:50;
+  }
+  .toast.err{background:var(--red);}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;padding:8px 8px;color:var(--ink-soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1.5px solid var(--line);}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);}
+  tr.cat-row td{background:var(--amber-soft);font-weight:700;color:var(--teal-deep);font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+  tr.low td{background:var(--red-soft);}
+  .right{text-align:right;}
+  .center{text-align:center;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+  .pill.sale{background:var(--green-soft);color:var(--green);}
+  .pill.purchase{background:var(--amber-soft);color:var(--amber);}
+  .searchbox{margin-bottom:10px;}
+  .editable{width:80px;padding:4px 6px;font-size:12.5px;border:1px solid var(--line);border-radius:5px;}
+  .empty-state{text-align:center;padding:40px 20px;color:var(--ink-soft);}
+  .empty-state .big{font-size:34px;margin-bottom:8px;}
+  .barchart{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:6px;}
+  .barchart .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+  .barchart .bar{width:100%;background:var(--teal);border-radius:4px 4px 0 0;min-height:2px;}
+  .barchart .bar-lab{font-size:9.5px;color:var(--ink-soft);margin-top:4px;}
+  .flexend{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;}
+  .subtle{color:var(--ink-soft);font-size:12px;}
+  @media (max-width:640px){
+    .row2,.row3{grid-template-columns:1fr;}
+    .headline{gap:12px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script>
+const CATEGORIES_RETAIL = ["VINYWAJI","NAFAKA","STATIONARIES","SABUNI NA VIPODOZI","CIGER AND VOUCHER","OTHER PRODUCTS"];
+const CATEGORIES_WHOLESALE = ["GRAINS, CEREALS & LEGUMES","COOKING OIL & FATS","SUGAR, SALT & SEASONING","BEVERAGES","SNACKS & BAKERY","HOUSEHOLD & HYGIENE","PACKAGING MATERIALS","OTHER PRODUCTS"];
+function currentCategories(){ return state.shop === 'wholesale' ? CATEGORIES_WHOLESALE : CATEGORIES_RETAIL; }
+const SEED_ITEMS_WHOLESALE = [{"id": "wseed1", "name": "NGANO KG25", "category": "GRAINS, CEREALS & LEGUMES", "stock": 1, "costPrice": 0, "salePrice": 42000}, {"id": "wseed2", "name": "SINGIDA LT 3", "category": "COOKING OIL & FATS", "stock": 7, "costPrice": 0, "salePrice": 20000}, {"id": "wseed3", "name": "SINGIDALT1", "category": "COOKING OIL & FATS", "stock": 4, "costPrice": 0, "salePrice": 7000}, {"id": "wseed4", "name": "SUKARI PKT", "category": "SUGAR, SALT & SEASONING", "stock": 12, "costPrice": 0, "salePrice": 3500}, {"id": "wseed5", "name": "ALIZETI LT", "category": "COOKING OIL & FATS", "stock": 28, "costPrice": 0, "salePrice": 5400}, {"id": "wseed6", "name": "TOMATO PASTE N BOX", "category": "SUGAR, SALT & SEASONING", "stock": 1, "costPrice": 0, "salePrice": 10000}, {"id": "wseed7", "name": "TOMATO PASTE K", "category": "SUGAR, SALT & SEASONING", "stock": 14, "costPrice": 0, "salePrice": 2000}, {"id": "wseed8", "name": "TOMATO PASTE N", "category": "SUGAR, SALT & SEASONING", "stock": 15, "costPrice": 0, "salePrice": 500}, {"id": "wseed9", "name": "CHOCOLATE BOX", "category": "SNACKS & BAKERY", "stock": 5, "costPrice": 0, "salePrice": 10000}, {"id": "wseed10", "name": "CHOCOLATE PC", "category": "SNACKS & BAKERY", "stock": 15, "costPrice": 0, "salePrice": 500}, {"id": "wseed11", "name": "MAANDAZI PC", "category": "SNACKS & BAKERY", "stock": 11, "costPrice": 0, "salePrice": 900}, {"id": "wseed12", "name": "MAANDAZI DOZEN", "category": "SNACKS & BAKERY", "stock": 1, "costPrice": 0, "salePrice": 10000}, {"id": "wseed13", "name": "SIMBA CHEF PC", "category": "SNACKS & BAKERY", "stock": 10, "costPrice": 0, "salePrice": 600}, {"id": "wseed14", "name": "AZAM NAZI BOX", "category": "COOKING OIL & FATS", "stock": 1, "costPrice": 0, "salePrice": 39000}, {"id": "wseed15", "name": "MO NAZI PC", "category": "COOKING OIL & FATS", "stock": 7, "costPrice": 0, "salePrice": 1000}, {"id": "wseed16", "name": "MO NAZI BOX", "category": "COOKING OIL & FATS", "stock": 1, "costPrice": 0, "salePrice": 31000}, {"id": "wseed17", "name": "AZAM NAZI PC", "category": "COOKING OIL & FATS", "stock": 10, "costPrice": 0, "salePrice": 1200}, {"id": "wseed18", "name": "NICE BISCUITS BOX", "category": "SNACKS & BAKERY", "stock": 3, "costPrice": 0, "salePrice": 10000}, {"id": "wseed19", "name": "NICE BISCUITS PC", "category": "SNACKS & BAKERY", "stock": 43, "costPrice": 0, "salePrice": 250}, {"id": "wseed20", "name": "LISHE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 15, "costPrice": 0, "salePrice": 2500}, {"id": "wseed21", "name": "AZANIA TAMBI BOX", "category": "GRAINS, CEREALS & LEGUMES", "stock": 2, "costPrice": 0, "salePrice": 30000}, {"id": "wseed22", "name": "AZANIA  TAMBI PC", "category": "GRAINS, CEREALS & LEGUMES", "stock": 6, "costPrice": 0, "salePrice": 1800}, {"id": "wseed23", "name": "SANTA LUCIA BOX", "category": "GRAINS, CEREALS & LEGUMES", "stock": 0, "costPrice": 0, "salePrice": 41000}, {"id": "wseed24", "name": "SANTA LUCIA PC", "category": "GRAINS, CEREALS & LEGUMES", "stock": 17, "costPrice": 0, "salePrice": 2200}, {"id": "wseed25", "name": "CHILL KUBWA", "category": "SUGAR, SALT & SEASONING", "stock": 0, "costPrice": 0, "salePrice": 1500}, {"id": "wseed26", "name": "TOMATO NDOGO", "category": "SUGAR, SALT & SEASONING", "stock": 27, "costPrice": 0, "salePrice": 800}, {"id": "wseed27", "name": "TOMATO KUBWA BOX", "category": "SUGAR, SALT & SEASONING", "stock": 0, "costPrice": 0, "salePrice": 16000}, {"id": "wseed28", "name": "TOMATO KUBWA PC", "category": "SUGAR, SALT & SEASONING", "stock": 30, "costPrice": 0, "salePrice": 1500}, {"id": "wseed29", "name": "MWENDOKASI KUBWA BOX", "category": "COOKING OIL & FATS", "stock": 0, "costPrice": 0, "salePrice": 16000}, {"id": "wseed30", "name": "MWENDOKASI KUBWA PC", "category": "COOKING OIL & FATS", "stock": 14, "costPrice": 0, "salePrice": 2000}, {"id": "wseed31", "name": "MWENDOKASI MEDIUM", "category": "COOKING OIL & FATS", "stock": 14, "costPrice": 0, "salePrice": 1500}, {"id": "wseed32", "name": "MWENDOKASI NDOGO", "category": "COOKING OIL & FATS", "stock": 10, "costPrice": 0, "salePrice": 1000}, {"id": "wseed33", "name": "VANILLA", "category": "SUGAR, SALT & SEASONING", "stock": 10, "costPrice": 0, "salePrice": 1000}, {"id": "wseed34", "name": "NGANO PKT", "category": "GRAINS, CEREALS & LEGUMES", "stock": 7, "costPrice": 0, "salePrice": 2000}, {"id": "wseed35", "name": "CHAI BORA BOX", "category": "BEVERAGES", "stock": 1, "costPrice": 0, "salePrice": 28000}, {"id": "wseed36", "name": "CHAI BORA PC", "category": "BEVERAGES", "stock": 45, "costPrice": 0, "salePrice": 500}, {"id": "wseed37", "name": "STEEL WIRE KUBWA PC", "category": "HOUSEHOLD & HYGIENE", "stock": 10, "costPrice": 0, "salePrice": 500}, {"id": "wseed38", "name": "STEEL WIRE KUBWA DOZEN", "category": "HOUSEHOLD & HYGIENE", "stock": 1, "costPrice": 0, "salePrice": 6000}, {"id": "wseed39", "name": "KAWAHA AFRICAFE PC", "category": "BEVERAGES", "stock": 71, "costPrice": 0, "salePrice": 200}, {"id": "wseed40", "name": "CHUMVI KUBWA PC", "category": "SUGAR, SALT & SEASONING", "stock": 22, "costPrice": 0, "salePrice": 500}, {"id": "wseed41", "name": "CHUMVI KUBWA CARTON", "category": "SUGAR, SALT & SEASONING", "stock": 1, "costPrice": 0, "salePrice": 15000}, {"id": "wseed42", "name": "CHUMVI NDOGO PC", "category": "SUGAR, SALT & SEASONING", "stock": 19, "costPrice": 0, "salePrice": 300}, {"id": "wseed43", "name": "CHUMVI NDOGO CARTON", "category": "SUGAR, SALT & SEASONING", "stock": 2, "costPrice": 0, "salePrice": 7500}, {"id": "wseed44", "name": "KLESOFT NDOGO", "category": "SNACKS & BAKERY", "stock": 26, "costPrice": 0, "salePrice": 500}, {"id": "wseed45", "name": "NICEONE KUBWA", "category": "HOUSEHOLD & HYGIENE", "stock": 17, "costPrice": 0, "salePrice": 1000}, {"id": "wseed46", "name": "JAMAA", "category": "HOUSEHOLD & HYGIENE", "stock": 25, "costPrice": 0, "salePrice": 3500}, {"id": "wseed47", "name": "KWETU BIG BAR", "category": "HOUSEHOLD & HYGIENE", "stock": 19, "costPrice": 0, "salePrice": 4000}, {"id": "wseed48", "name": "NICEONE RED BAR PC", "category": "HOUSEHOLD & HYGIENE", "stock": 1, "costPrice": 0, "salePrice": 1000}, {"id": "wseed49", "name": "NICEONE RED BAR", "category": "HOUSEHOLD & HYGIENE", "stock": 8, "costPrice": 0, "salePrice": 4000}, {"id": "wseed50", "name": "WHITEWASH BAR", "category": "HOUSEHOLD & HYGIENE", "stock": 23, "costPrice": 0, "salePrice": 3500}, {"id": "wseed51", "name": "WHITEWASH PC", "category": "HOUSEHOLD & HYGIENE", "stock": 5, "costPrice": 0, "salePrice": 600}, {"id": "wseed52", "name": "TISSUE BOX", "category": "HOUSEHOLD & HYGIENE", "stock": 1, "costPrice": 0, "salePrice": 26000}, {"id": "wseed53", "name": "TISSUE PC", "category": "HOUSEHOLD & HYGIENE", "stock": 14, "costPrice": 0, "salePrice": 1500}, {"id": "wseed54", "name": "DOFFI KUBWA MFUKO", "category": "HOUSEHOLD & HYGIENE", "stock": 0, "costPrice": 0, "salePrice": 33000}, {"id": "wseed55", "name": "DOFFI KUBWA PC", "category": "HOUSEHOLD & HYGIENE", "stock": 32, "costPrice": 0, "salePrice": 1200}, {"id": "wseed56", "name": "PAMPAS CARTON", "category": "HOUSEHOLD & HYGIENE", "stock": 4, "costPrice": 0, "salePrice": 13000}, {"id": "wseed57", "name": "PAMPAS PC", "category": "HOUSEHOLD & HYGIENE", "stock": 27, "costPrice": 0, "salePrice": 500}, {"id": "wseed58", "name": "PADS SOFTCARE CARTON", "category": "HOUSEHOLD & HYGIENE", "stock": 3, "costPrice": 0, "salePrice": 10000}, {"id": "wseed59", "name": "PADS SOFTCARE PC", "category": "HOUSEHOLD & HYGIENE", "stock": 6, "costPrice": 0, "salePrice": 2000}, {"id": "wseed60", "name": "VIBERITI BOMBA", "category": "HOUSEHOLD & HYGIENE", "stock": 3, "costPrice": 0, "salePrice": 6000}, {"id": "wseed61", "name": "VIBERITI BOX", "category": "HOUSEHOLD & HYGIENE", "stock": 5, "costPrice": 0, "salePrice": 500}, {"id": "wseed62", "name": "VIBERITI PC", "category": "HOUSEHOLD & HYGIENE", "stock": 7, "costPrice": 0, "salePrice": 100}, {"id": "wseed63", "name": "PILAU MASALA", "category": "SUGAR, SALT & SEASONING", "stock": 43, "costPrice": 0, "salePrice": 500}, {"id": "wseed64", "name": "TANGAWIZI", "category": "SUGAR, SALT & SEASONING", "stock": 42, "costPrice": 0, "salePrice": 500}, {"id": "wseed65", "name": "SAFI LT 1", "category": "COOKING OIL & FATS", "stock": 10, "costPrice": 0, "salePrice": 6500}, {"id": "wseed66", "name": "SAFI LT 3", "category": "COOKING OIL & FATS", "stock": 6, "costPrice": 0, "salePrice": 18000}, {"id": "wseed67", "name": "SAFI NDOO LT", "category": "COOKING OIL & FATS", "stock": 4, "costPrice": 0, "salePrice": 6000}, {"id": "wseed68", "name": "BLUEBAND 250G", "category": "COOKING OIL & FATS", "stock": 36, "costPrice": 0, "salePrice": 3500}, {"id": "wseed69", "name": "BLUEBAND100G", "category": "COOKING OIL & FATS", "stock": 3, "costPrice": 0, "salePrice": 1500}, {"id": "wseed70", "name": "MO MIX CARTON", "category": "BEVERAGES", "stock": 0, "costPrice": 0, "salePrice": 6000}, {"id": "wseed71", "name": "MO MIX PC", "category": "BEVERAGES", "stock": 90, "costPrice": 0, "salePrice": 500}, {"id": "wseed72", "name": "TAKE AWAY 1000 CARTON", "category": "PACKAGING MATERIALS", "stock": 0, "costPrice": 0, "salePrice": 12000}, {"id": "wseed73", "name": "TAKE AWAY 1000 PC", "category": "PACKAGING MATERIALS", "stock": 53, "costPrice": 0, "salePrice": 1000}, {"id": "wseed74", "name": "ENERGY PC", "category": "BEVERAGES", "stock": 0, "costPrice": 0, "salePrice": 700}, {"id": "wseed75", "name": "MAJI LT 1.5", "category": "BEVERAGES", "stock": 6, "costPrice": 0, "salePrice": 1000}, {"id": "wseed76", "name": "MAJI LT 1 CARTON", "category": "BEVERAGES", "stock": 12, "costPrice": 0, "salePrice": 3000}, {"id": "wseed77", "name": "MAJI LT 1 PC", "category": "BEVERAGES", "stock": 11, "costPrice": 0, "salePrice": 500}, {"id": "wseed78", "name": "SODA  600", "category": "BEVERAGES", "stock": 41, "costPrice": 0, "salePrice": 600}, {"id": "wseed79", "name": "SODA 700", "category": "BEVERAGES", "stock": 26, "costPrice": 0, "salePrice": 700}, {"id": "wseed80", "name": "TAMBI ZA KUPIMA KG", "category": "GRAINS, CEREALS & LEGUMES", "stock": 17.3, "costPrice": 0, "salePrice": 4000}, {"id": "wseed81", "name": "NGANO KG", "category": "GRAINS, CEREALS & LEGUMES", "stock": 23.15, "costPrice": 0, "salePrice": 1800}, {"id": "wseed82", "name": "DONA", "category": "GRAINS, CEREALS & LEGUMES", "stock": 4.5, "costPrice": 0, "salePrice": 1500}, {"id": "wseed83", "name": "SEMBE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 5.95, "costPrice": 0, "salePrice": 1600}, {"id": "wseed84", "name": "SUKARI KG", "category": "SUGAR, SALT & SEASONING", "stock": 51.45, "costPrice": 0, "salePrice": 3500}, {"id": "wseed85", "name": "POPCORN", "category": "GRAINS, CEREALS & LEGUMES", "stock": 18.05, "costPrice": 0, "salePrice": 7000}, {"id": "wseed86", "name": "HARAGE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 29.45, "costPrice": 0, "salePrice": 2800}, {"id": "wseed87", "name": "MAHARAGWE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 0, "costPrice": 0, "salePrice": 3000}, {"id": "wseed88", "name": "NJUGU MAWE KG", "category": "GRAINS, CEREALS & LEGUMES", "stock": 3.7, "costPrice": 0, "salePrice": 3800}, {"id": "wseed89", "name": "CHOROKO", "category": "GRAINS, CEREALS & LEGUMES", "stock": 6.3, "costPrice": 0, "salePrice": 3000}, {"id": "wseed90", "name": "KARANGA NYEUPE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 11.95, "costPrice": 0, "salePrice": 4500}, {"id": "wseed91", "name": "UWELE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 14.55, "costPrice": 0, "salePrice": 2000}, {"id": "wseed92", "name": "ULEZI", "category": "GRAINS, CEREALS & LEGUMES", "stock": 7.2, "costPrice": 0, "salePrice": 3000}, {"id": "wseed93", "name": "MAHINDI LISHE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 19.2, "costPrice": 0, "salePrice": 2000}, {"id": "wseed94", "name": "MBEGU ZA MABOGA", "category": "GRAINS, CEREALS & LEGUMES", "stock": 14.95, "costPrice": 0, "salePrice": 7000}, {"id": "wseed95", "name": "SOYA LISHE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 14.35, "costPrice": 0, "salePrice": 3500}, {"id": "wseed96", "name": "NGANO LISHE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 12.15, "costPrice": 0, "salePrice": 2000}, {"id": "wseed97", "name": "MTAMA", "category": "GRAINS, CEREALS & LEGUMES", "stock": 13.75, "costPrice": 0, "salePrice": 2000}, {"id": "wseed98", "name": "KARANGA NYEKUNDU", "category": "GRAINS, CEREALS & LEGUMES", "stock": 19.65, "costPrice": 0, "salePrice": 5000}, {"id": "wseed99", "name": "MCHELE 2100", "category": "GRAINS, CEREALS & LEGUMES", "stock": 34.2, "costPrice": 0, "salePrice": 2300}, {"id": "wseed100", "name": "MCHELE 2300", "category": "GRAINS, CEREALS & LEGUMES", "stock": 8.9, "costPrice": 0, "salePrice": 2500}, {"id": "wseed101", "name": "KAHAMA 2400", "category": "GRAINS, CEREALS & LEGUMES", "stock": 28.15, "costPrice": 0, "salePrice": 2600}, {"id": "wseed102", "name": "KAHAMA 2600", "category": "GRAINS, CEREALS & LEGUMES", "stock": 83.8, "costPrice": 0, "salePrice": 3000}, {"id": "wseed103", "name": "KAHAMA 3000", "category": "GRAINS, CEREALS & LEGUMES", "stock": 15.2, "costPrice": 0, "salePrice": 3200}, {"id": "wseed104", "name": "KANDE", "category": "GRAINS, CEREALS & LEGUMES", "stock": 0, "costPrice": 0, "salePrice": 1600}, {"id": "wseed105", "name": "MAYAI TRAY", "category": "SNACKS & BAKERY", "stock": 0, "costPrice": 0, "salePrice": 9000}, {"id": "wseed106", "name": "MAYAI PC", "category": "SNACKS & BAKERY", "stock": 0, "costPrice": 0, "salePrice": 350}, {"id": "wseed107", "name": "MIFUKO 500", "category": "PACKAGING MATERIALS", "stock": 51, "costPrice": 0, "salePrice": 500}, {"id": "wseed108", "name": "MIFUKO 300", "category": "PACKAGING MATERIALS", "stock": 93, "costPrice": 0, "salePrice": 300}, {"id": "wseed109", "name": "MIFUKO 200", "category": "PACKAGING MATERIALS", "stock": 91, "costPrice": 0, "salePrice": 200}, {"id": "wseed110", "name": "MIFUKO POA 500", "category": "PACKAGING MATERIALS", "stock": 97, "costPrice": 0, "salePrice": 500}, {"id": "wseed111", "name": "MIFUKO SUPER SOKONI 1000", "category": "PACKAGING MATERIALS", "stock": 8, "costPrice": 0, "salePrice": 1000}, {"id": "wseed112", "name": "GUNIA 25KG", "category": "PACKAGING MATERIALS", "stock": 46, "costPrice": 0, "salePrice": 500}, {"id": "wseed113", "name": "GUNIA 50KG", "category": "PACKAGING MATERIALS", "stock": 24, "costPrice": 0, "salePrice": 600}, {"id": "wseed114", "name": "GUNIA", "category": "PACKAGING MATERIALS", "stock": 9, "costPrice": 0, "salePrice": 1200}, {"id": "wseed115", "name": "GUNIA 100KG", "category": "PACKAGING MATERIALS", "stock": 16, "costPrice": 0, "salePrice": 1000}, {"id": "wseed116", "name": "KIFUNGASHIO NYEUPE", "category": "PACKAGING MATERIALS", "stock": 4, "costPrice": 0, "salePrice": 1200}, {"id": "wseed117", "name": "KIFUNGASHIO BLUE", "category": "PACKAGING MATERIALS", "stock": 3, "costPrice": 0, "salePrice": 1500}, {"id": "wseed118", "name": "UBUYU PKG", "category": "SNACKS & BAKERY", "stock": 9, "costPrice": 0, "salePrice": 5500}, {"id": "wseed119", "name": "UBUYU 1000", "category": "SNACKS & BAKERY", "stock": 0, "costPrice": 0, "salePrice": 800}, {"id": "wseed120", "name": "KARANGA PC", "category": "GRAINS, CEREALS & LEGUMES", "stock": 4, "costPrice": 0, "salePrice": 500}, {"id": "wseed121", "name": "UBUYU 500", "category": "SNACKS & BAKERY", "stock": 0, "costPrice": 0, "salePrice": 400}, {"id": "wseed122", "name": "UBUYU KG", "category": "SNACKS & BAKERY", "stock": 79.25, "costPrice": 0, "salePrice": 4000}];
+const SEED_ITEMS_RETAIL = [{"id": "seed1", "name": "azam energy can", "category": "VINYWAJI", "stock": 0.0, "costPrice": 1200.0, "salePrice": 1500}, {"id": "seed2", "name": "azam energy kubwa", "category": "VINYWAJI", "stock": 55.0, "costPrice": 700.0, "salePrice": 900}, {"id": "seed3", "name": "azam embe kubwa", "category": "VINYWAJI", "stock": 28.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed4", "name": "azam embe ndogo", "category": "VINYWAJI", "stock": 14.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed5", "name": "azam cofee kubwa", "category": "VINYWAJI", "stock": 12.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed6", "name": "apple punch", "category": "VINYWAJI", "stock": 26.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed7", "name": "azam cofee ndogo", "category": "VINYWAJI", "stock": 29.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed8", "name": "azam malt punch n", "category": "VINYWAJI", "stock": 12.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed9", "name": "azam malt punch K", "category": "VINYWAJI", "stock": 18.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed10", "name": "tunda k", "category": "VINYWAJI", "stock": 17.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed11", "name": "u fresh n", "category": "VINYWAJI", "stock": 75.0, "costPrice": 300.0, "salePrice": 400}, {"id": "seed12", "name": "tunda ndogo", "category": "VINYWAJI", "stock": 27.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed13", "name": "soda kubwa coca", "category": "VINYWAJI", "stock": 32.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed14", "name": "soda kubwa pepsi", "category": "VINYWAJI", "stock": 49.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed15", "name": "mo mix juices", "category": "VINYWAJI", "stock": 548.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed16", "name": "maji madogo", "category": "VINYWAJI", "stock": 147.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed17", "name": "maji makubwa", "category": "VINYWAJI", "stock": 19.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed18", "name": "grand malt", "category": "VINYWAJI", "stock": 1.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed19", "name": "potabo", "category": "VINYWAJI", "stock": 21.0, "costPrice": 700.0, "salePrice": 900}, {"id": "seed20", "name": "fruti ndogo", "category": "VINYWAJI", "stock": 0.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed21", "name": "mayai", "category": "VINYWAJI", "stock": 39.0, "costPrice": 400.0, "salePrice": 500}, {"id": "seed22", "name": "kombucha", "category": "VINYWAJI", "stock": 16.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed23", "name": "coca cola crate", "category": "VINYWAJI", "stock": 34.0, "costPrice": 700.0, "salePrice": 900}, {"id": "seed24", "name": "pepsi crate", "category": "VINYWAJI", "stock": 36.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed25", "name": "Fruti kubwa", "category": "VINYWAJI", "stock": 2.0, "costPrice": 4000.0, "salePrice": 5000}, {"id": "seed26", "name": "mchele moshi", "category": "NAFAKA", "stock": 24.28, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed27", "name": "mchele a.b.m", "category": "NAFAKA", "stock": 8.52, "costPrice": 2800.0, "salePrice": 3500}, {"id": "seed28", "name": "sukari pkt", "category": "NAFAKA", "stock": 0, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed29", "name": "sukari ya kupima", "category": "NAFAKA", "stock": 10.96, "costPrice": 3700.0, "salePrice": 4650}, {"id": "seed30", "name": "unga wa ngano", "category": "NAFAKA", "stock": 27.46, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed31", "name": "unga wa sembe", "category": "NAFAKA", "stock": 3.84, "costPrice": 1800.0, "salePrice": 2250}, {"id": "seed32", "name": "unga wa dona", "category": "NAFAKA", "stock": 13.44, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed33", "name": "mkaa", "category": "NAFAKA", "stock": 0, "costPrice": 10000.0, "salePrice": 12500}, {"id": "seed34", "name": "mafuta ya taa", "category": "NAFAKA", "stock": 0, "costPrice": 5000.0, "salePrice": 6250}, {"id": "seed35", "name": "mafuta ya kula", "category": "NAFAKA", "stock": 5.5, "costPrice": 6000.0, "salePrice": 7500}, {"id": "seed36", "name": "karanga mbichi", "category": "NAFAKA", "stock": 7.92, "costPrice": 6000.0, "salePrice": 7500}, {"id": "seed37", "name": "maharage", "category": "NAFAKA", "stock": 5.98, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed38", "name": "unga wa lishe", "category": "NAFAKA", "stock": 1.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed39", "name": "santa lucia", "category": "NAFAKA", "stock": 4.0, "costPrice": 2200.0, "salePrice": 2750}, {"id": "seed40", "name": "azania", "category": "NAFAKA", "stock": 7.0, "costPrice": 1800.0, "salePrice": 2250}, {"id": "seed41", "name": "ubuyu k", "category": "NAFAKA", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed42", "name": "ubuyu n", "category": "NAFAKA", "stock": 35.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed43", "name": "makande", "category": "NAFAKA", "stock": 4.68, "costPrice": 1800.0, "salePrice": 2250}, {"id": "seed44", "name": "ngano ya pkt", "category": "NAFAKA", "stock": 0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed45", "name": "royco sotojo cubes", "category": "NAFAKA", "stock": 14.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed46", "name": "QUIRE THREE", "category": "STATIONARIES", "stock": 9.0, "costPrice": 3500.0, "salePrice": 4400}, {"id": "seed47", "name": "QUIRE TWO", "category": "STATIONARIES", "stock": 11.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed48", "name": "QUIRE ONE", "category": "STATIONARIES", "stock": 13.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed49", "name": "PAGE 200", "category": "STATIONARIES", "stock": 16.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed50", "name": "PAGE 100", "category": "STATIONARIES", "stock": 8.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed51", "name": "MSOMI", "category": "STATIONARIES", "stock": 103.0, "costPrice": 800.0, "salePrice": 1000}, {"id": "seed52", "name": "NOTE BOOK", "category": "STATIONARIES", "stock": 10.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed53", "name": "OBAMA", "category": "STATIONARIES", "stock": 153.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed54", "name": "PENI NATARAJ", "category": "STATIONARIES", "stock": 0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed55", "name": "PENCIL NATARAJ", "category": "STATIONARIES", "stock": 27.0, "costPrice": 300.0, "salePrice": 400}, {"id": "seed56", "name": "PENCIL", "category": "STATIONARIES", "stock": 18.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed57", "name": "RULER", "category": "STATIONARIES", "stock": 28.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed58", "name": "REAM PAPER", "category": "STATIONARIES", "stock": 490.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed59", "name": "BEN TEN", "category": "STATIONARIES", "stock": 0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed60", "name": "VIFUTIO", "category": "STATIONARIES", "stock": 29.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed61", "name": "SHARPENER", "category": "STATIONARIES", "stock": 41.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed62", "name": "SUPER GLUE", "category": "STATIONARIES", "stock": 2.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed63", "name": "CROWN", "category": "STATIONARIES", "stock": 62.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed64", "name": "JAMAA SOAP BAR", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 3500.0, "salePrice": 4400}, {"id": "seed65", "name": "WHITEWASH BAR", "category": "SABUNI NA VIPODOZI", "stock": 7.0, "costPrice": 3500.0, "salePrice": 4400}, {"id": "seed66", "name": "WHITEWASH PC", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed67", "name": "NICEONE SOAP BAR", "category": "SABUNI NA VIPODOZI", "stock": 3.0, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed68", "name": "NICEONE PC", "category": "SABUNI NA VIPODOZI", "stock": 4.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed69", "name": "NICEONE RED PC", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed70", "name": "NICEONE RED BAR", "category": "SABUNI NA VIPODOZI", "stock": 3.0, "costPrice": 4000.0, "salePrice": 5000}, {"id": "seed71", "name": "MARHABA PC", "category": "SABUNI NA VIPODOZI", "stock": 7.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed72", "name": "DOFFI", "category": "SABUNI NA VIPODOZI", "stock": 29.0, "costPrice": 1200.0, "salePrice": 1500}, {"id": "seed73", "name": "VIWEMBE", "category": "SABUNI NA VIPODOZI", "stock": 12.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed74", "name": "NICEONE KUBWA", "category": "SABUNI NA VIPODOZI", "stock": 14.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed75", "name": "NICEONE NDOGO", "category": "SABUNI NA VIPODOZI", "stock": 14.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed76", "name": "RUNGU", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed77", "name": "FAMILY", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed78", "name": "DETTOL/alovera", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed79", "name": "JAGI MUOGEO", "category": "SABUNI NA VIPODOZI", "stock": 3.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed80", "name": "IMPERIAL", "category": "SABUNI NA VIPODOZI", "stock": 9.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed81", "name": "whitedent ndogo", "category": "SABUNI NA VIPODOZI", "stock": 1.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed82", "name": "WHITEDENT KUBWA", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed83", "name": "ALOE toothpaste", "category": "SABUNI NA VIPODOZI", "stock": 7.0, "costPrice": 1200.0, "salePrice": 1500}, {"id": "seed84", "name": "VIGOR DOCTOR/GUARD", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed85", "name": "COLGATE KUBWA", "category": "SABUNI NA VIPODOZI", "stock": 5.0, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed86", "name": "COLGATE NDOGO", "category": "SABUNI NA VIPODOZI", "stock": 15.0, "costPrice": 800.0, "salePrice": 1000}, {"id": "seed87", "name": "PAMBA ZA MASIKIO", "category": "SABUNI NA VIPODOZI", "stock": 1.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed88", "name": "MAFUTA YA KUJIPAKA", "category": "SABUNI NA VIPODOZI", "stock": 12.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed89", "name": "VASELINE N", "category": "SABUNI NA VIPODOZI", "stock": 9.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed90", "name": "MAFUTA MAKUBWA", "category": "SABUNI NA VIPODOZI", "stock": 1.0, "costPrice": 1200.0, "salePrice": 1500}, {"id": "seed91", "name": "MAFUTA YA NAZI", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed92", "name": "MISWAKI", "category": "SABUNI NA VIPODOZI", "stock": 18.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed93", "name": "FREESTYLE N PAD", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed94", "name": "solex n", "category": "SABUNI NA VIPODOZI", "stock": 0.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed95", "name": "LOTION", "category": "SABUNI NA VIPODOZI", "stock": 15.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed96", "name": "PAMPERS", "category": "SABUNI NA VIPODOZI", "stock": 40.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed97", "name": "TOILET PAPER K", "category": "SABUNI NA VIPODOZI", "stock": 18.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed98", "name": "TOILET PAPER N", "category": "SABUNI NA VIPODOZI", "stock": 21.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed99", "name": "HAND KERCHIEF", "category": "SABUNI NA VIPODOZI", "stock": 10.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed100", "name": "SOKSI", "category": "SABUNI NA VIPODOZI", "stock": 9.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed101", "name": "NAIL CUTTER", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed102", "name": "VIBANIO", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed103", "name": "RASTA", "category": "SABUNI NA VIPODOZI", "stock": 14.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed104", "name": "TISSUE", "category": "SABUNI NA VIPODOZI", "stock": 8.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed105", "name": "makeup", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed106", "name": "mikasi", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed107", "name": "kofuli k", "category": "SABUNI NA VIPODOZI", "stock": 6.0, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed108", "name": "kofuli n", "category": "SABUNI NA VIPODOZI", "stock": 4.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed109", "name": "KOFULI", "category": "SABUNI NA VIPODOZI", "stock": 4.0, "costPrice": 4000.0, "salePrice": 5000}, {"id": "seed110", "name": "CANDLE", "category": "SABUNI NA VIPODOZI", "stock": 5.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed111", "name": "VIBERITI", "category": "SABUNI NA VIPODOZI", "stock": 30.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed112", "name": "LIGHTER", "category": "SABUNI NA VIPODOZI", "stock": 25.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed113", "name": "SHAVER", "category": "SABUNI NA VIPODOZI", "stock": 7.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed114", "name": "BRUSH", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed115", "name": "container", "category": "SABUNI NA VIPODOZI", "stock": 7.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed116", "name": "PEN PERFUME", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed117", "name": "B-29", "category": "SABUNI NA VIPODOZI", "stock": 2.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed118", "name": "SABUNI ZA MAGADI", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed119", "name": "SUPER BLACK", "category": "SABUNI NA VIPODOZI", "stock": 10.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed120", "name": "BATHING GLOVES", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed121", "name": "MALAPA", "category": "SABUNI NA VIPODOZI", "stock": 12.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed122", "name": "COSMETIC", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed123", "name": "MAGIG GLOSS", "category": "SABUNI NA VIPODOZI", "stock": 4.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed124", "name": "chanuo", "category": "SABUNI NA VIPODOZI", "stock": 3.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed125", "name": "CHOCOLATE", "category": "SABUNI NA VIPODOZI", "stock": 15.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed126", "name": "JUICECOLA", "category": "SABUNI NA VIPODOZI", "stock": 0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed127", "name": "MASTER", "category": "CIGER AND VOUCHER", "stock": 66.0, "costPrice": 150.0, "salePrice": 200}, {"id": "seed128", "name": "WHISTON", "category": "CIGER AND VOUCHER", "stock": 233.0, "costPrice": 150.0, "salePrice": 200}, {"id": "seed129", "name": "NYOTA", "category": "CIGER AND VOUCHER", "stock": 0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed130", "name": "SPORT", "category": "CIGER AND VOUCHER", "stock": 9.0, "costPrice": 250.0, "salePrice": 350}, {"id": "seed131", "name": "EMBASSY KING", "category": "CIGER AND VOUCHER", "stock": 34.0, "costPrice": 350.0, "salePrice": 450}, {"id": "seed132", "name": "EMBASSY DOUBLE CLK", "category": "CIGER AND VOUCHER", "stock": 37.0, "costPrice": 350.0, "salePrice": 450}, {"id": "seed133", "name": "PK", "category": "CIGER AND VOUCHER", "stock": 3.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed134", "name": "TEAM", "category": "CIGER AND VOUCHER", "stock": 140.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed135", "name": "vocha", "category": "CIGER AND VOUCHER", "stock": 335.5, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed136", "name": "hamira", "category": "CIGER AND VOUCHER", "stock": 13.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed137", "name": "tropical", "category": "CIGER AND VOUCHER", "stock": 92.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed138", "name": "bigboss", "category": "CIGER AND VOUCHER", "stock": 56.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed139", "name": "IVORY", "category": "CIGER AND VOUCHER", "stock": 64.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed140", "name": "LILIPOP", "category": "CIGER AND VOUCHER", "stock": 149.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed141", "name": "BIG BOOM", "category": "CIGER AND VOUCHER", "stock": 5.0, "costPrice": 250.0, "salePrice": 350}, {"id": "seed142", "name": "BUBLE GUM", "category": "CIGER AND VOUCHER", "stock": 302.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed143", "name": "TOMATO PASTE N", "category": "CIGER AND VOUCHER", "stock": 25.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed144", "name": "TOMATO PASTE K", "category": "CIGER AND VOUCHER", "stock": 1.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed145", "name": "ORIGINAL BUBLE GUM", "category": "CIGER AND VOUCHER", "stock": 104.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed146", "name": "PIPI N", "category": "CIGER AND VOUCHER", "stock": 43.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed147", "name": "PIPI K", "category": "CIGER AND VOUCHER", "stock": 36.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed148", "name": "CHILLI K", "category": "OTHER PRODUCTS", "stock": 2.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed149", "name": "CHILLI N", "category": "OTHER PRODUCTS", "stock": 3.0, "costPrice": 800.0, "salePrice": 1000}, {"id": "seed150", "name": "MWENDOKASI N", "category": "OTHER PRODUCTS", "stock": 2.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed151", "name": "MWENDOKASI", "category": "OTHER PRODUCTS", "stock": 5.0, "costPrice": 1500.0, "salePrice": 1900}, {"id": "seed152", "name": "BULB WATT 3", "category": "OTHER PRODUCTS", "stock": 4.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed153", "name": "BLUE BAND 100g", "category": "OTHER PRODUCTS", "stock": 3.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed154", "name": "BLUE BAND 250g", "category": "OTHER PRODUCTS", "stock": 3.0, "costPrice": 4000.0, "salePrice": 5000}, {"id": "seed155", "name": "CHUMVI K", "category": "OTHER PRODUCTS", "stock": 2.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed156", "name": "CHUMVI N", "category": "OTHER PRODUCTS", "stock": 32.0, "costPrice": 300.0, "salePrice": 400}, {"id": "seed157", "name": "BULB WATT 5", "category": "OTHER PRODUCTS", "stock": 4.0, "costPrice": 2500.0, "salePrice": 3150}, {"id": "seed158", "name": "VIKOMBE K", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed159", "name": "VIKOMBE N", "category": "OTHER PRODUCTS", "stock": 9.0, "costPrice": 300.0, "salePrice": 400}, {"id": "seed160", "name": "VIFRIJI", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed161", "name": "GLUCOSE", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed162", "name": "KIWI", "category": "OTHER PRODUCTS", "stock": 10.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed163", "name": "BISCUIT N", "category": "OTHER PRODUCTS", "stock": 26.0, "costPrice": 250.0, "salePrice": 350}, {"id": "seed164", "name": "BISCUIT K", "category": "OTHER PRODUCTS", "stock": 25.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed165", "name": "BOMBADIA", "category": "OTHER PRODUCTS", "stock": 1.0, "costPrice": 3000.0, "salePrice": 3750}, {"id": "seed166", "name": "MAANDAZI", "category": "OTHER PRODUCTS", "stock": 91.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed167", "name": "TOOTHPICK", "category": "OTHER PRODUCTS", "stock": 6.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed168", "name": "PANADOL", "category": "OTHER PRODUCTS", "stock": 40.0, "costPrice": 150.0, "salePrice": 200}, {"id": "seed169", "name": "CHESTCOFF", "category": "OTHER PRODUCTS", "stock": 98.0, "costPrice": 150.0, "salePrice": 200}, {"id": "seed170", "name": "DICLOPAR", "category": "OTHER PRODUCTS", "stock": 22.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed171", "name": "DAWA TATU", "category": "OTHER PRODUCTS", "stock": 44.0, "costPrice": 150.0, "salePrice": 200}, {"id": "seed172", "name": "PARACETAMOL", "category": "OTHER PRODUCTS", "stock": 46.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed173", "name": "PEANUT", "category": "OTHER PRODUCTS", "stock": 1.0, "costPrice": 4000.0, "salePrice": 5000}, {"id": "seed174", "name": "GLYCERINE", "category": "OTHER PRODUCTS", "stock": 6.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed175", "name": "DAGAA", "category": "OTHER PRODUCTS", "stock": 22.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed176", "name": "CHAI BORA N", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed177", "name": "WOOD", "category": "OTHER PRODUCTS", "stock": 168.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed178", "name": "DAWA YA MBU", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed179", "name": "VIUNGO VYA 50", "category": "OTHER PRODUCTS", "stock": 474.0, "costPrice": 50.0, "salePrice": 100}, {"id": "seed180", "name": "battery ABC", "category": "OTHER PRODUCTS", "stock": 22.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed181", "name": "KARANGA", "category": "OTHER PRODUCTS", "stock": 87.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed182", "name": "CRIPSI", "category": "OTHER PRODUCTS", "stock": 33.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed183", "name": "MIKATE MIKUBWA", "category": "OTHER PRODUCTS", "stock": 2.0, "costPrice": 2000.0, "salePrice": 2500}, {"id": "seed184", "name": "MIKATE MIDOGO", "category": "OTHER PRODUCTS", "stock": 30.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed185", "name": "MIKATE MIDOGOO", "category": "OTHER PRODUCTS", "stock": 33.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed186", "name": "TAMBI", "category": "OTHER PRODUCTS", "stock": 46.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed187", "name": "NAZI AZAM", "category": "OTHER PRODUCTS", "stock": 15.0, "costPrice": 1200.0, "salePrice": 1500}, {"id": "seed188", "name": "NAZI MO", "category": "OTHER PRODUCTS", "stock": 7.0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed189", "name": "STEEL WIRE N", "category": "OTHER PRODUCTS", "stock": 39.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed190", "name": "STEEL WIRE K", "category": "OTHER PRODUCTS", "stock": 0, "costPrice": 1000.0, "salePrice": 1250}, {"id": "seed191", "name": "PILAU MIX", "category": "OTHER PRODUCTS", "stock": 9.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed192", "name": "SIMBA CHEF", "category": "OTHER PRODUCTS", "stock": 10.0, "costPrice": 700.0, "salePrice": 900}, {"id": "seed193", "name": "BAKING POWDER", "category": "OTHER PRODUCTS", "stock": 2.0, "costPrice": 900.0, "salePrice": 1150}, {"id": "seed194", "name": "CHAI BORA K", "category": "OTHER PRODUCTS", "stock": 60.0, "costPrice": 600.0, "salePrice": 750}, {"id": "seed195", "name": "MIFUKO K", "category": "OTHER PRODUCTS", "stock": 15.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed196", "name": "MIFUKO MEDIUM", "category": "OTHER PRODUCTS", "stock": 14.0, "costPrice": 300.0, "salePrice": 400}, {"id": "seed197", "name": "MIFUKO MIDOGO", "category": "OTHER PRODUCTS", "stock": 25.0, "costPrice": 200.0, "salePrice": 250}, {"id": "seed198", "name": "KAHAWA", "category": "OTHER PRODUCTS", "stock": 50.0, "costPrice": 250.0, "salePrice": 350}, {"id": "seed199", "name": "KEKI K", "category": "OTHER PRODUCTS", "stock": 24.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed200", "name": "KEKI N", "category": "OTHER PRODUCTS", "stock": 60.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed201", "name": "COOKIES", "category": "OTHER PRODUCTS", "stock": 30.0, "costPrice": 100.0, "salePrice": 150}, {"id": "seed202", "name": "BETRI NDOGO", "category": "OTHER PRODUCTS", "stock": 1.0, "costPrice": 250.0, "salePrice": 350}, {"id": "seed203", "name": "CHECHE CRIPS", "category": "OTHER PRODUCTS", "stock": 30.0, "costPrice": 500.0, "salePrice": 650}, {"id": "seed204", "name": "NDIZI", "category": "OTHER PRODUCTS", "stock": 226.0, "costPrice": 100.0, "salePrice": 150}];
+</script>
+<script>
+/* ===================== STORAGE HELPERS ===================== */
+async function sGet(key, shared){
+  if(shared === undefined) shared = true;
+  try{
+    if(window.storage && window.storage.get){
+      const r = await window.storage.get(key, shared);
+      return r ? JSON.parse(r.value) : null;
+    }
+  } catch(e){}
+  try{
+    const raw = localStorage.getItem('duka_manager:' + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e){
+    console.error('storage get failed', key, e);
+    return null;
+  }
+}
+async function sSet(key, value, shared){
+  if(shared === undefined) shared = true;
+  const raw = JSON.stringify(value);
+  try{
+    if(window.storage && window.storage.set){
+      await window.storage.set(key, raw, shared);
+      return;
+    }
+  } catch(e){}
+  try{
+    localStorage.setItem('duka_manager:' + key, raw);
+  } catch(e){
+    console.error('storage set failed', key, e);
+    toast('Could not save data in this browser', true);
+  }
+}
+/* If shared storage is empty for this key, check the old personal storage
+   (used before this app switched to shared mode). If real data is found
+   there, copy it into shared storage so nothing already entered is lost. */
+async function sGetMigrated(key){
+  const shared = await sGet(key, true);
+  if(shared !== null) return shared;
+  const personal = await sGet(key, false);
+  if(personal !== null){
+    await sSet(key, personal, true);
+    return personal;
+  }
+  return null;
+}
+
+/* ===================== UTIL ===================== */
+function uid(){ return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmt(n){
+  n = Math.round(n||0);
+  return 'TSh ' + n.toLocaleString('en-US');
+}
+function fmtDate(d){
+  const dt = new Date(d+'T00:00:00');
+  return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, isErr){
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+/* ===================== STATE ===================== */
+const SHOPS = {
+  retail: { label: 'Retail Shop', icon: '🏪' },
+  wholesale: { label: 'Wholesale Shop', icon: '📦' }
+};
+let state = {
+  shop: 'retail',
+  tab: 'dashboard',
+  items: [],
+  transactions: [],
+  expenses: [],
+  meta: { startingCapital: 0, cash: 0, setupDone: false },
+  loaded: false
+};
+
+function k(name){ return state.shop + ':' + name; }
+
+async function loadShop(shop){
+  state.shop = shop;
+  state.loaded = false;
+  render();
+
+  let items = await sGetMigrated(k('items'));
+  if(items === null){
+    if(shop === 'retail'){
+      items = JSON.parse(JSON.stringify(SEED_ITEMS_RETAIL));
+    } else {
+      items = JSON.parse(JSON.stringify(SEED_ITEMS_WHOLESALE));
+    }
+    await sSet(k('items'), items);
+  }
+  let transactions = await sGetMigrated(k('transactions'));
+  if(transactions === null){ transactions = []; await sSet(k('transactions'), transactions); }
+  let repairedTransactions = false;
+  transactions.forEach(t=>{
+    if(t.type === 'sale' && t.profit !== 0){
+      t.profit = 0;
+      repairedTransactions = true;
+    }
+  });
+  if(repairedTransactions) await sSet(k('transactions'), transactions);
+
+  let expenses = await sGetMigrated(k('expenses'));
+  if(expenses === null){ expenses = []; await sSet(k('expenses'), expenses); }
+
+  let meta = await sGetMigrated(k('meta'));
+  if(meta === null){
+    if(shop === 'retail'){
+      meta = { startingCapital: 3191716, cash: 174332, setupDone: true };
+    } else {
+      meta = { startingCapital: 0, cash: 0, setupDone: false };
+    }
+    await sSet(k('meta'), meta);
+  }
+
+  state.items = items;
+  state.transactions = transactions;
+  state.expenses = expenses;
+  state.meta = meta;
+  state.loaded = true;
+  state.tab = 'dashboard';
+  render();
+}
+
+async function saveItems(){ await sSet(k('items'), state.items); }
+async function saveTransactions(){ await sSet(k('transactions'), state.transactions); }
+async function saveExpenses(){ await sSet(k('expenses'), state.expenses); }
+async function saveMeta(){ await sSet(k('meta'), state.meta); }
+
+/* ===================== DERIVED ===================== */
+function totalProfit(){
+  return state.transactions.filter(t=>t.type==='purchase').reduce((s,t)=>s+(t.profit||0),0);
+}
+function totalPurchases(){
+  return state.transactions.filter(t=>t.type==='purchase').reduce((s,t)=>s+t.total,0);
+}
+function totalExpenses(){
+  return state.expenses.reduce((s,e)=>s+e.amount,0);
+}
+function capital(){
+  return state.meta.startingCapital + totalProfit() - totalExpenses();
+}
+function stockValue(){
+  return state.items.reduce((s,i)=>s+i.stock*i.costPrice,0);
+}
+function todayTx(type){
+  const t = todayStr();
+  return state.transactions.filter(x=>x.date===t && x.type===type);
+}
+function todayExpenses(){
+  const t = todayStr();
+  return state.expenses.filter(e=>e.date===t);
+}
+function lastNDaysProfit(n){
+  const days = [];
+  for(let i=n-1;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const ds = d.toISOString().slice(0,10);
+    const purchaseProfit = state.transactions.filter(t=>t.date===ds && t.type==='purchase').reduce((s,t)=>s+(t.profit||0),0);
+    const expenses = state.expenses.filter(e=>e.date===ds).reduce((s,e)=>s+e.amount,0);
+    const profit = purchaseProfit - expenses;
+    days.push({date:ds, profit});
+  }
+  return days;
+}
+
+/* ===================== RENDER ROOT ===================== */
+function render(){
+  const app = document.getElementById('app');
+  if(!state.loaded){
+    app.innerHTML = `<div class="empty-state"><div class="big">⏳</div>Loading ${SHOPS[state.shop].label}…</div>`;
+    return;
+  }
+  app.innerHTML = `
+    ${renderShopBar()}
+    ${renderHeadline()}
+    ${renderTabs()}
+    ${renderTabBody()}
+  `;
+}
+
+function renderShopBar(){
+  return `<div class="shopbar">
+    ${Object.keys(SHOPS).map(id => `
+      <div class="shopbtn ${state.shop===id?'active':''}" onclick="switchShop('${id}')">
+        <span>${SHOPS[id].icon}</span><span>${SHOPS[id].label}</span>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderHeadline(){
+  return `<div class="headline">
+    <div class="shopname">${SHOPS[state.shop].icon} ${SHOPS[state.shop].label}</div>
+    <div class="metric hl"><div class="lab">Capital</div><div class="val num">${fmt(capital())}</div></div>
+    <div class="metric"><div class="lab">Stock Value</div><div class="val num">${fmt(stockValue())}</div></div>
+    <div class="metric"><div class="lab">Total Purchase Profit</div><div class="val num">${fmt(totalProfit())}</div></div>
+  </div>
+  <div class="sharednotice">🔗 Shared data — everyone who opens this app sees and can edit the same records for this shop.</div>`;
+}
+
+const TABS = [
+  {id:'dashboard', label:'Dashboard'},
+  {id:'sale', label:'Record Sale'},
+  {id:'purchase', label:'Record Purchase'},
+  {id:'inventory', label:'Inventory'},
+  {id:'expenses', label:'Expenses'},
+  {id:'reports', label:'Reports'},
+  {id:'settings', label:'Settings'},
+];
+function renderTabs(){
+  return `<div class="tabs">
+    ${TABS.map(t => `<div class="tab ${state.tab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.label}</div>`).join('')}
+  </div>`;
+}
+
+function renderTabBody(){
+  switch(state.tab){
+    case 'dashboard': return renderDashboard();
+    case 'sale': return renderSaleForm();
+    case 'purchase': return renderPurchaseForm();
+    case 'inventory': return renderInventory();
+    case 'expenses': return renderExpenses();
+    case 'reports': return renderReports();
+    case 'settings': return renderSettings();
+    default: return '';
+  }
+}
+
+function switchTab(id){ state.tab = id; render(); }
+function switchShop(id){ if(id!==state.shop) loadShop(id); }
+
+/* ===================== DASHBOARD ===================== */
+function renderDashboard(){
+  const salesToday = todayTx('sale');
+  const purchasesToday = todayTx('purchase');
+  const expToday = todayExpenses();
+  const salesTotal = salesToday.reduce((s,t)=>s+t.total,0);
+  const purchTotal = purchasesToday.reduce((s,t)=>s+t.total,0);
+  const expTotalToday = expToday.reduce((s,e)=>s+e.amount,0);
+  const purchaseProfitToday = purchasesToday.reduce((s,t)=>s+(t.profit||0),0);
+  const netToday = purchaseProfitToday - expTotalToday;
+
+  const lowStock = state.items.filter(i=>i.stock <= 5).sort((a,b)=>a.stock-b.stock);
+
+  const days = lastNDaysProfit(7);
+  const maxP = Math.max(1, ...days.map(d=>Math.abs(d.profit)));
+
+  const recentTx = [...state.transactions].sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id)).slice(0,8);
+
+  if(!state.meta.setupDone){
+    return `<div class="panel">
+      <h2>Welcome — let's set up ${SHOPS[state.shop].label}</h2>
+      <p class="subtle">Before you start recording sales, set your starting capital (cash + stock value you're opening with). You can add items in the Inventory tab as you go.</p>
+      <label>Starting capital (TSh)</label>
+      <input type="number" id="setupCapital" placeholder="e.g. 500000">
+      <button class="primary" onclick="finishSetup()">Save & Start</button>
+    </div>`;
+  }
+
+  return `
+    <div class="grid-cards">
+      <div class="card"><div class="lab">Today's Sales</div><div class="val num">${fmt(salesTotal)}</div></div>
+      <div class="card"><div class="lab">Today's Purchases</div><div class="val num">${fmt(purchTotal)}</div></div>
+      <div class="card profit"><div class="lab">Today's Purchase Profit</div><div class="val num">${fmt(purchaseProfitToday)}</div></div>
+      <div class="card expense"><div class="lab">Today's Expenses</div><div class="val num">${fmt(expTotalToday)}</div></div>
+    </div>
+
+    ${lowStock.length ? `
+    <div class="panel card warn" style="margin-bottom:14px;">
+      <h2 style="margin-bottom:8px;">⚠️ Low stock — ${lowStock.length} item(s) at 5 or fewer</h2>
+      <div class="subtle">${lowStock.slice(0,10).map(i=>escapeHtml(i.name)+' ('+i.stock+')').join(', ')}${lowStock.length>10?'…':''}</div>
+    </div>` : ''}
+
+    <div class="panel">
+      <h2>Purchase profit - last 7 days</h2>
+      <div class="barchart">
+        ${days.map(d=>{
+          const h = Math.max(2, Math.round(Math.abs(d.profit)/maxP*100));
+          const color = d.profit < 0 ? 'var(--red)' : 'var(--teal)';
+          return `<div class="bar-wrap">
+            <div class="bar" style="height:${h}px;background:${color};" title="${fmt(d.profit)}"></div>
+            <div class="bar-lab">${d.date.slice(5)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Recent activity</h2>
+      ${recentTx.length === 0 ? `<div class="empty-state"><div class="big">🧾</div>No sales or purchases recorded yet.</div>` : `
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Item</th><th class="right">Qty</th><th class="right">Total</th></tr></thead>
+        <tbody>
+          ${recentTx.map(t=>`
+            <tr>
+              <td>${fmtDate(t.date)}</td>
+              <td><span class="pill ${t.type}">${t.type}</span></td>
+              <td>${escapeHtml(t.itemName || (t.type==='sale' ? 'Daily sales total' : 'Purchase'))}</td>
+              <td class="right num">${t.qty || ''}</td>
+              <td class="right num">${fmt(t.total)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+}
+
+async function finishSetup(){
+  const val = parseFloat(document.getElementById('setupCapital').value);
+  if(isNaN(val) || val < 0){ toast('Enter a valid starting capital', true); return; }
+  state.meta.startingCapital = val;
+  state.meta.setupDone = true;
+  await saveMeta();
+  toast('Setup complete');
+  render();
+}
+
+/* ===================== RECORD SALE ===================== */
+function renderSaleForm(){
+  return `
+    <div class="panel">
+      <h2>Record Daily Sales</h2>
+      <div class="row3">
+        <div>
+          <label>Total sales amount</label>
+          <input type="number" id="saleAmount" min="0" step="any" placeholder="e.g. 250000" oninput="recalcSaleTotal()">
+        </div>
+        <div>
+          <label>Date</label>
+          <input type="date" id="saleDate" value="${todayStr()}">
+        </div>
+        <div>
+          <label>Payment</label>
+          <select id="salePayment">
+            <option value="Cash">Cash</option>
+            <option value="Lipa Namba">Lipa Namba</option>
+            <option value="Mixed">Mixed</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Note (optional)</label>
+      <input id="saleNote" placeholder="e.g. total from cash book or EFD">
+
+      <div class="hint" id="saleTotalPreview"></div>
+      <button class="primary" onclick="submitSale()">Save Daily Sales</button>
+    </div>
+  `;
+}
+
+function findItemByName(name){
+  const n = (name||'').trim().toLowerCase();
+  return state.items.find(i=>i.name.toLowerCase()===n);
+}
+
+function recalcSaleTotal(){
+  const amount = parseFloat(document.getElementById('saleAmount').value)||0;
+  document.getElementById('saleTotalPreview').textContent = 'Sales total: ' + fmt(amount);
+}
+
+async function submitSale(){
+  const amount = parseFloat(document.getElementById('saleAmount').value);
+  const payment = document.getElementById('salePayment').value;
+  const date = document.getElementById('saleDate').value || todayStr();
+  const note = document.getElementById('saleNote').value.trim();
+
+  if(!amount || amount<=0){ toast('Enter a valid sales amount', true); return; }
+
+  state.transactions.push({
+    id: uid(), date, type:'sale', itemId:null, itemName: note || 'Daily sales total',
+    qty:1, unitPrice:amount, total: amount, profit: 0, payment
+  });
+  await saveTransactions();
+  toast(`Daily sales recorded - ${fmt(amount)}`);
+  document.getElementById('saleAmount').value='';
+  document.getElementById('saleNote').value='';
+  document.getElementById('saleTotalPreview').textContent='';
+  render();
+}
+/* ===================== RECORD PURCHASE ===================== */
+function renderPurchaseForm(){
+  return `
+    <div class="panel">
+      <h2>Record a Purchase</h2>
+      <label>Item (existing or new)</label>
+      <input list="itemsDatalist2" id="purItem" placeholder="Start typing item name…" oninput="onPurItemPick()">
+      <datalist id="itemsDatalist2">
+        ${state.items.map(i=>`<option value="${escapeHtml(i.name)}">`).join('')}
+      </datalist>
+      <div id="purItemInfo" class="hint"></div>
+
+      <div id="purNewCategoryWrap" style="display:none;">
+        <label>Category (new item)</label>
+        <select id="purNewCategory">
+          ${currentCategories().map(c=>`<option value="${c}">${c}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="row3">
+        <div>
+          <label>Quantity</label>
+          <input type="number" id="purQty" min="0" step="any" value="1" oninput="recalcPurTotal()">
+        </div>
+        <div>
+          <label>Buying price (each)</label>
+          <input type="number" id="purBuyCost" min="0" step="any" oninput="recalcPurTotal()">
+        </div>
+        <div>
+          <label>Selling price (each)</label>
+          <input type="number" id="purCost" min="0" step="any" oninput="recalcPurTotal()">
+        </div>
+      </div>
+
+      <label>Supplier / details</label>
+      <input id="purDetails" placeholder="e.g. supplier, receipt no.">
+
+      <label>Date</label>
+      <input type="date" id="purDate" value="${todayStr()}">
+
+      <div class="hint" id="purTotalPreview"></div>
+      <button class="primary" onclick="submitPurchase()">Save Purchase</button>
+    </div>
+  `;
+}
+
+function onPurItemPick(){
+  const name = document.getElementById('purItem').value;
+  const item = findItemByName(name);
+  const info = document.getElementById('purItemInfo');
+  const newCatWrap = document.getElementById('purNewCategoryWrap');
+  if(item){
+    document.getElementById('purCost').value = item.costPrice;
+    document.getElementById('purBuyCost').value = '';
+    info.textContent = `Existing item · In stock: ${item.stock} · Category: ${item.category}`;
+    info.style.color = 'var(--ink-soft)';
+    newCatWrap.style.display='none';
+  } else {
+    info.textContent = name ? 'New item — pick a category below, it will be added to Inventory.' : '';
+    info.style.color = 'var(--amber)';
+    newCatWrap.style.display = name ? 'block' : 'none';
+  }
+  recalcPurTotal();
+}
+function recalcPurTotal(){
+  const qty = parseFloat(document.getElementById('purQty').value)||0;
+  const buyCost = parseFloat(document.getElementById('purBuyCost').value)||0;
+  const sellPrice = parseFloat(document.getElementById('purCost').value)||0;
+  const purchaseCost = qty*buyCost;
+  const sellingValue = qty*sellPrice;
+  const profit = sellingValue - purchaseCost;
+  document.getElementById('purTotalPreview').textContent = `Purchase cost: ${fmt(purchaseCost)} · Selling value: ${fmt(sellingValue)} · Profit: ${fmt(profit)}`;
+}
+
+async function submitPurchase(){
+  const name = document.getElementById('purItem').value.trim();
+  const qty = parseFloat(document.getElementById('purQty').value);
+  const buyCost = parseFloat(document.getElementById('purBuyCost').value);
+  const sellPrice = parseFloat(document.getElementById('purCost').value);
+  const date = document.getElementById('purDate').value || todayStr();
+  const details = document.getElementById('purDetails').value.trim();
+
+  if(!name){ toast('Enter an item name', true); return; }
+  if(!qty || qty<=0){ toast('Enter a valid quantity', true); return; }
+  if(isNaN(buyCost) || buyCost<0){ toast('Enter a valid buying price', true); return; }
+  if(isNaN(sellPrice) || sellPrice<0){ toast('Enter a valid selling price', true); return; }
+
+  let item = findItemByName(name);
+  if(!item){
+    const category = document.getElementById('purNewCategory').value;
+    item = { id: uid(), name, category, stock:0, costPrice:buyCost, salePrice:sellPrice };
+    state.items.push(item);
+  } else {
+    item.costPrice = buyCost;
+    item.salePrice = sellPrice;
+  }
+  item.stock += qty;
+
+  const purchaseCost = qty*buyCost;
+  const sellingValue = qty*sellPrice;
+  const profit = sellingValue - purchaseCost;
+  state.transactions.push({
+    id: uid(), date, type:'purchase', itemId:item.id, itemName:details ? `${item.name} - ${details}` : item.name,
+    qty, unitPrice:sellPrice, costEach:buyCost, total: purchaseCost, sellingTotal:sellingValue, profit, payment:'Cash'
+  });
+  await saveTransactions();
+  await saveItems();
+  toast(`Purchase recorded - profit ${fmt(profit)}`);
+  document.getElementById('purItem').value='';
+  document.getElementById('purQty').value='1';
+  document.getElementById('purBuyCost').value='';
+  document.getElementById('purCost').value='';
+  document.getElementById('purDetails').value='';
+  document.getElementById('purItemInfo').textContent='';
+  document.getElementById('purTotalPreview').textContent='';
+  render();
+}
+
+/* ===================== INVENTORY ===================== */
+let invSearch = '';
+function renderInventory(){
+  const q = invSearch.toLowerCase();
+  const filtered = state.items.filter(i=>i.name.toLowerCase().includes(q));
+  const byCat = {};
+  currentCategories().forEach(c=>byCat[c]=[]);
+  filtered.forEach(i=>{
+    if(!byCat[i.category]) byCat[i.category]=[];
+    byCat[i.category].push(i);
+  });
+
+  let rows = '';
+  Object.keys(byCat).forEach(cat=>{
+    const list = byCat[cat];
+    if(list.length===0) return;
+    rows += `<tr class="cat-row"><td colspan="5">${escapeHtml(cat)} (${list.length})</td></tr>`;
+    list.sort((a,b)=>a.name.localeCompare(b.name)).forEach(i=>{
+      rows += `<tr class="${i.stock<=5?'low':''}">
+        <td>${escapeHtml(i.name)}</td>
+        <td class="right"><input class="editable num" type="number" value="${i.stock}" onchange="updateItemField('${i.id}','stock',this.value)"></td>
+        <td class="right"><input class="editable num" type="number" value="${i.costPrice}" onchange="updateItemField('${i.id}','costPrice',this.value)"></td>
+        <td class="right num">${fmt(i.stock*i.costPrice)}</td>
+        <td class="center"><button class="secondary danger" onclick="deleteItem('${i.id}')">✕</button></td>
+      </tr>`;
+    });
+  });
+
+  return `
+    <div class="panel">
+      <h2>Add New Item</h2>
+      <div class="row3">
+        <div><label>Name</label><input id="newItemName" placeholder="e.g. azam energy kubwa"></div>
+        <div><label>Category</label>
+          <select id="newItemCategory">${currentCategories().map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+        </div>
+        <div><label>Starting stock</label><input id="newItemStock" type="number" value="0"></div>
+      </div>
+      <label>Selling price</label>
+      <input id="newItemCost" type="number" value="0">
+      <button class="primary" onclick="addNewItem()">Add Item</button>
+    </div>
+
+    <div class="panel">
+      <h2>Inventory (${state.items.length} items · ${fmt(stockValue())} total value)</h2>
+      <input class="searchbox" placeholder="Search items…" value="${escapeHtml(invSearch)}" oninput="invSearch=this.value; render();">
+      <table>
+        <thead><tr><th>Item</th><th class="right">Stock</th><th class="right">Selling Price</th><th class="right">Stock Value</th><th></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5"><div class="empty-state">No items match.</div></td></tr>`}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function updateItemField(id, field, value){
+  const item = state.items.find(i=>i.id===id);
+  if(!item) return;
+  const v = parseFloat(value);
+  if(isNaN(v) || v<0){ toast('Invalid value', true); render(); return; }
+  item[field] = v;
+  if(field === 'costPrice') item.salePrice = v;
+  await saveItems();
+  toast('Updated');
+}
+async function deleteItem(id){
+  if(!confirm('Remove this item from inventory? Past transactions stay in history.')) return;
+  state.items = state.items.filter(i=>i.id!==id);
+  await saveItems();
+  render();
+}
+async function addNewItem(){
+  const name = document.getElementById('newItemName').value.trim();
+  const category = document.getElementById('newItemCategory').value;
+  const stock = parseFloat(document.getElementById('newItemStock').value)||0;
+  const cost = parseFloat(document.getElementById('newItemCost').value)||0;
+  if(!name){ toast('Enter an item name', true); return; }
+  if(findItemByName(name)){ toast('An item with this name already exists', true); return; }
+  state.items.push({ id: uid(), name, category, stock, costPrice:cost, salePrice:cost });
+  await saveItems();
+  toast(`${name} added`);
+  render();
+}
+
+/* ===================== EXPENSES ===================== */
+function renderExpenses(){
+  const sorted = [...state.expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  return `
+    <div class="panel">
+      <h2>Record an Expense</h2>
+      <div class="row3">
+        <div><label>Description</label><input id="expDesc" placeholder="e.g. electricity, rent, transport"></div>
+        <div><label>Amount</label><input id="expAmount" type="number" min="0"></div>
+        <div><label>Date</label><input id="expDate" type="date" value="${todayStr()}"></div>
+      </div>
+      <button class="primary" onclick="submitExpense()">Save Expense</button>
+    </div>
+    <div class="panel">
+      <h2>Expense History (total: ${fmt(totalExpenses())})</h2>
+      ${sorted.length===0 ? `<div class="empty-state"><div class="big">🧾</div>No expenses recorded yet.</div>` : `
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th class="right">Amount</th><th></th></tr></thead>
+        <tbody>
+          ${sorted.map(e=>`
+            <tr>
+              <td>${fmtDate(e.date)}</td>
+              <td>${escapeHtml(e.description)}</td>
+              <td class="right num">${fmt(e.amount)}</td>
+              <td class="center"><button class="secondary danger" onclick="deleteExpense('${e.id}')">✕</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+}
+async function submitExpense(){
+  const description = document.getElementById('expDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const date = document.getElementById('expDate').value || todayStr();
+  if(!description){ toast('Enter a description', true); return; }
+  if(!amount || amount<=0){ toast('Enter a valid amount', true); return; }
+  state.expenses.push({ id: uid(), date, description, amount });
+  await saveExpenses();
+  toast('Expense recorded');
+  render();
+}
+async function deleteExpense(id){
+  state.expenses = state.expenses.filter(e=>e.id!==id);
+  await saveExpenses();
+  render();
+}
+
+/* ===================== REPORTS ===================== */
+let reportFrom = null, reportTo = null;
+function initReportDates(){
+  if(reportFrom && reportTo) return;
+  const d = new Date();
+  const to = d.toISOString().slice(0,10);
+  d.setDate(d.getDate()-6);
+  const from = d.toISOString().slice(0,10);
+  reportFrom = from; reportTo = to;
+}
+function renderReports(){
+  initReportDates();
+  const tx = state.transactions.filter(t=>t.date>=reportFrom && t.date<=reportTo);
+  const exp = state.expenses.filter(e=>e.date>=reportFrom && e.date<=reportTo);
+  const sales = tx.filter(t=>t.type==='sale');
+  const purchases = tx.filter(t=>t.type==='purchase');
+  const salesTotal = sales.reduce((s,t)=>s+t.total,0);
+  const purchTotal = purchases.reduce((s,t)=>s+t.total,0);
+  const purchaseProfitTotal = purchases.reduce((s,t)=>s+(t.profit||0),0);
+  const expTotal = exp.reduce((s,e)=>s+e.amount,0);
+  const netTotal = purchaseProfitTotal - expTotal;
+
+  const allRows = [...tx].sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id));
+
+  return `
+    <div class="panel">
+      <h2>Reports</h2>
+      <div class="row2">
+        <div><label>From</label><input type="date" value="${reportFrom}" onchange="reportFrom=this.value; render();"></div>
+        <div><label>To</label><input type="date" value="${reportTo}" onchange="reportTo=this.value; render();"></div>
+      </div>
+    </div>
+
+    <div class="grid-cards">
+      <div class="card"><div class="lab">Sales Revenue</div><div class="val num">${fmt(salesTotal)}</div></div>
+      <div class="card"><div class="lab">Purchase Cost</div><div class="val num">${fmt(purchTotal)}</div></div>
+      <div class="card profit"><div class="lab">Purchase Profit</div><div class="val num">${fmt(purchaseProfitTotal)}</div></div>
+      <div class="card expense"><div class="lab">Expenses</div><div class="val num">${fmt(expTotal)}</div></div>
+      <div class="card ${netTotal>=0?'profit':'expense'}"><div class="lab">Capital Change</div><div class="val num">${fmt(netTotal)}</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Transactions in range (${allRows.length})</h2>
+      ${allRows.length===0 ? `<div class="empty-state">No transactions in this range.</div>` : `
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="right">Qty</th><th class="right">Buying</th><th class="right">Selling</th><th class="right">Total</th><th class="right">Profit</th></tr></thead>
+        <tbody>
+          ${allRows.map(t=>`
+            <tr>
+              <td>${fmtDate(t.date)}</td>
+              <td><span class="pill ${t.type}">${t.type}</span></td>
+              <td>${escapeHtml(t.itemName || (t.type==='sale' ? 'Daily sales total' : 'Purchase'))}</td>
+              <td class="right num">${t.qty || ''}</td>
+              <td class="right num">${t.type==='purchase' ? fmt(t.costEach || 0) : ''}</td>
+              <td class="right num">${fmt(t.unitPrice)}</td>
+              <td class="right num">${fmt(t.total)}</td>
+              <td class="right num">${t.type==='purchase' ? fmt(t.profit || 0) : ''}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`}
+    </div>
+
+    <div class="panel">
+      <h2>Expenses in range (${exp.length})</h2>
+      ${exp.length===0 ? `<div class="empty-state">No expenses in this range.</div>` : `
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th class="right">Amount</th></tr></thead>
+        <tbody>
+          ${[...exp].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`
+            <tr><td>${fmtDate(e.date)}</td><td>${escapeHtml(e.description)}</td><td class="right num">${fmt(e.amount)}</td></tr>
+          `).join('')}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+}
+
+/* ===================== SETTINGS ===================== */
+function renderSettings(){
+  return `
+    <div class="panel">
+      <h2>Capital</h2>
+      <label>Starting capital (TSh)</label>
+      <input type="number" id="setCapital" value="${state.meta.startingCapital}">
+      <div class="hint">Capital = Starting capital + purchase profit - expenses. Daily sales are saved for records but do not directly increase capital. Currently: <b>${fmt(capital())}</b></div>
+      <button class="primary" onclick="updateCapital()">Save</button>
+    </div>
+
+    <div class="panel">
+      <h2>Data</h2>
+      <p class="subtle">This shop's data (${state.items.length} items, ${state.transactions.length} transactions, ${state.expenses.length} expenses) is stored under "${SHOPS[state.shop].label}" and kept completely separate from the other shop.</p>
+      <div class="flexend" style="justify-content:flex-start;">
+        <button class="secondary" onclick="downloadBackup()">Download backup</button>
+        <button class="secondary" onclick="document.getElementById('backupFile').click()">Import backup</button>
+        <input id="backupFile" type="file" accept="application/json" style="display:none" onchange="importBackup(this.files[0])">
+      </div>
+      <button class="secondary danger" onclick="resetShopData()">Reset all data for this shop</button>
+    </div>
+  `;
+}
+async function updateCapital(){
+  const v = parseFloat(document.getElementById('setCapital').value);
+  if(isNaN(v) || v<0){ toast('Enter a valid amount', true); return; }
+  state.meta.startingCapital = v;
+  await saveMeta();
+  toast('Capital updated');
+  render();
+}
+async function resetShopData(){
+  if(!confirm(`This will permanently erase ALL data for ${SHOPS[state.shop].label}. Continue?`)) return;
+  if(!confirm('Are you absolutely sure? This cannot be undone.')) return;
+  await sSet(k('items'), []);
+  await sSet(k('transactions'), []);
+  await sSet(k('expenses'), []);
+  await sSet(k('meta'), { startingCapital:0, cash:0, setupDone:false });
+  toast('Data reset');
+  loadShop(state.shop);
+}
+
+function downloadBackup(){
+  const data = {
+    shop: state.shop,
+    savedAt: new Date().toISOString(),
+    items: state.items,
+    transactions: state.transactions,
+    expenses: state.expenses,
+    meta: state.meta
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `duka-manager-${state.shop}-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  URL.revokeObjectURL(a.href);
+  a.remove();
+  toast('Backup downloaded');
+}
+
+async function importBackup(file){
+  if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if(!Array.isArray(data.items) || !Array.isArray(data.transactions) || !Array.isArray(data.expenses) || !data.meta){
+      toast('That backup file is not valid', true);
+      return;
+    }
+    if(!confirm(`Replace all data for ${SHOPS[state.shop].label} with this backup?`)) return;
+    state.items = data.items;
+    state.transactions = data.transactions;
+    state.expenses = data.expenses;
+    state.meta = data.meta;
+    await saveItems();
+    await saveTransactions();
+    await saveExpenses();
+    await saveMeta();
+    toast('Backup imported');
+    render();
+  } catch(e){
+    console.error(e);
+    toast('Could not import backup', true);
+  }
+}
+
+/* ===================== INIT ===================== */
+loadShop('retail');
+
+</script>
+</body>
+</html>
+
